@@ -5,7 +5,7 @@ description: Elicit, preview, confirm, and create an initial Uprali business cas
 
 # Start Business Case
 
-Create one Uprali case from a brief (title and decision description) and confirmed template. Creation pins configuration, records the first revision, and lists unanswered needs; it records no framing detail, saved alternatives, drafts, evidence, assumptions, scenarios, recommendations, or decisions. Use approval tools for approvals.
+Create one Uprali case from a brief (title and decision description) and confirmed template. Creation pins configuration, records the first revision, and lists unanswered needs; it saves no framing detail, alternatives, drafts, evidence, or decisions. Use approval tools for approvals.
 
 Use only the user's messages and named Uprali tools. Do not use shell, filesystem, environment, web, resource-listing, or UUID tools.
 
@@ -23,7 +23,7 @@ The server derives the authenticated user as owner and author. Never ask for own
 
 ## Build the normalized draft
 
-Read [the normalized draft rules](references/normalized-draft.md) before drafting (only `title` and `description`). Use [the intake contract](references/coherent-initial-case.md) for payloads, previews, and reporting.
+Read [the normalized draft rules](references/normalized-draft.md) before drafting. Use [the intake contract](references/coherent-initial-case.md) for payloads, previews, and reporting.
 
 ## Ask one focused question at a time
 
@@ -36,7 +36,7 @@ Never ask separately why the member is starting the case or for a change reason.
 
 ## Route the template
 
-When the brief is clear, call `strata_record_case_intake` once to route with `brief`, a nonblank internal `changeReason` (`1–1000` trimmed chars) behind the scenes, and a directly constructed UUID `idempotencyKey` (omit `answers`, `routing`, and case IDs). Routing creates no case.
+When the brief is clear, call `strata_record_case_intake` once to route with `brief`, a nonblank internal `changeReason` behind the scenes, and a directly constructed UUID `idempotencyKey` (omit `answers`, `routing`, and case IDs). Routing creates no case.
 
 Check `structured_content.data.routing`:
 
@@ -45,20 +45,22 @@ Check `structured_content.data.routing`:
 
 ## Preview and confirm
 
-Neither `strata_connection_context` nor `strata_read_case_intake` returns an App-support flag, so rely on host panel visibility and member feedback.
+Detect App hosts by panel visibility and member feedback.
 
-**MCP App host (panel visible):** Treat the panel as the preview. Send at most a brief plain-language pointer to review or edit the case name and click **Create business case** in the panel; emit no duplicate preview or code block or ask for typed confirmation. Panel name edits need no re-route. If the member asks in chat to switch to another offered template, refresh the panel via `strata_read_case_intake` with the chosen `templateKey`, unchanged `brief`, and complete `routingResult`. On an in-chat decision-text edit, re-run routing and refresh the panel on proposal via `strata_read_case_intake`. On panel completion, acknowledge the saved case name and identity without re-confirming or re-submitting.
+**MCP App host (panel visible):** Treat the panel as the preview. Send at most a brief plain-language pointer to review or edit the case name and click **Create business case** in the panel; emit no duplicate preview or code block or ask for typed confirmation. Panel name edits need no re-route. If the member asks in chat to switch to another offered template, refresh the panel via `strata_read_case_intake` with the chosen `templateKey`, unchanged `brief`, and complete `routingResult`. On an in-chat decision-text edit, re-run routing and refresh the panel on proposal via `strata_read_case_intake`.
 
-**Non-App host (or no panel visible):** Show one ordinary chat-text preview (never a code block) per [the preview format](references/coherent-initial-case.md#plain-language-preview): short Uprali lead, `Name:`, `Decision:`, `Type of case:` (human-readable name only), plain post-creation edit note, and `Shall I create it?` (or similar). Always omit internal schema labels, keys, confidence scores, persistence lists, and retry rules; omit option/need lists unless asked. On name or offered-template edits, re-render the complete preview without re-routing (calling `strata_read_case_intake` behind the scenes if the template changed); on decision-text edits, re-run routing and re-render. Create only after explicit confirmation of the latest preview.
+**Non-App host (or no panel visible):** Show one ordinary chat-text preview (never a code block) per [the preview format](references/coherent-initial-case.md#plain-language-preview): short Uprali lead, `Name:`, `Decision:`, `Type of case:` (human-readable name only), plain post-creation edit note, and `Shall I create it?`. Always omit internal schema labels, keys, confidence scores, persistence lists, and retry rules; omit option/need lists unless asked. On name or offered-template edits, re-render the preview without re-routing (calling `strata_read_case_intake` behind the scenes if the template changed); on decision-text edits, re-run routing and re-render. Create only after explicit confirmation of the latest preview.
 
-**Safe stops and on-demand questions:** Cancellation or hesitation creates no case and replies in plain business language without technical routing details. Answer explicit pre- or post-creation questions about template options or absent alternatives in plain language using published option names per [option lifecycle](references/coherent-initial-case.md#intake-selection-and-lifecycle), without code blocks, persistence internals, or disabling an active panel.
+**Company-profile figures:** Follow [profile prefill](references/coherent-initial-case.md#company-profile-prefill): show each `prefilled` figure for confirmation or override without re-entry, explain withheld `prefillCandidates`, and on `prefillStatus` `unavailable` say automatic matching was unavailable. Never adopt an unconfirmed figure.
+
+**Safe stops and on-demand questions:** Cancellation or hesitation creates no case; reply in plain business language. Answer explicit pre- or post-creation questions about template options or absent alternatives in plain language using published option names per [option lifecycle](references/coherent-initial-case.md#intake-selection-and-lifecycle), without code blocks, persistence internals, or disabling an active panel.
 
 ## Create from chat and report
 
 After explicit confirmation of the latest non-App preview:
 
 1. Construct a UUID `idempotencyKey` directly.
-2. Call `strata_record_case_intake` once with confirmed `brief`, internal nonblank `changeReason`, `answers: {}`, `routing: { "templateKey": "<confirmed>", "templateRoutingJudgmentId": "<judgmentId>" }`, and `idempotencyKey`.
+2. Call `strata_record_case_intake` once with confirmed `brief`, internal nonblank `changeReason`, `answers` (`{}` plus member-given figures), `routing: { "templateKey": "<confirmed>", "templateRoutingJudgmentId": "<judgmentId>" }`, and `idempotencyKey`.
 3. Verify `structured_content.data.receipt.operation` is `case.intake.recorded` and `structured_content.data.templateKey` matches the confirmed key; otherwise do not report creation.
 4. Follow [receipt rules](references/coherent-initial-case.md#report-the-creation-receipt) and [option lifecycle](references/coherent-initial-case.md#intake-selection-and-lifecycle), then stop tool use.
 

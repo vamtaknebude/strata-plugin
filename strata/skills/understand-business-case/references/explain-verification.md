@@ -14,7 +14,7 @@ or identities the tool did not return.
   comparison, or derivation projection first.
 - Call `strata_read_calculation_run` with `projection: "verification"` and the
   exact `runId`, for example `{ "projection": "verification",
-"runId": "<uuid>" }`.
+  "runId": "<uuid>" }`.
 - Take `runId` from returned results, such as the `strata_read_case` case
   reference or a prior calculation read. Never invent it.
 

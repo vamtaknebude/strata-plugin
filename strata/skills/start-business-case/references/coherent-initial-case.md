@@ -9,6 +9,7 @@ Use this reference for internal `strata_record_case_intake` and `strata_read_cas
 - [Intake selection and lifecycle](#intake-selection-and-lifecycle)
 - [Plain-language preview](#plain-language-preview)
 - [MCP App panel preview and edits](#mcp-app-panel-preview-and-edits)
+- [Company-profile prefill](#company-profile-prefill)
 - [Behind-the-scenes creation behavior](#behind-the-scenes-creation-behavior)
 - [Exact tool input](#exact-tool-input)
 - [Retry identity](#retry-identity)
@@ -57,8 +58,9 @@ Use this format only when the host lacks MCP App support, fails to render the cr
 2. `Name: <case name>`;
 3. `Decision: <decision text>`;
 4. `Type of case: <human-readable business name from routingResult.templates, without raw keys or confidence scores>`;
-5. a plain sentence noting that the member can change the name and decision text after the case is created (plus, when the member volunteered reasons, constraints, deadlines, or alternatives, that extra details can be added after creation); and
-6. a confirmation question such as `Shall I create it?`.
+5. when `prefilled` is not empty, one plain line per figure, `<label>: <value> (from your company profile)`, and a note that the member can confirm or give a different value;
+6. a plain sentence noting that the member can change the name and decision text after the case is created (plus, when the member volunteered reasons, constraints, deadlines, or alternatives, that extra details can be added after creation); and
+7. a confirmation question such as `Shall I create it?`.
 
 Do not include owner/author, change reason, brief schema labels, objective-mapping notes, raw template or judgment identifiers, routing confidence scores, internal persistence lists, or idempotency and retry rules.
 
@@ -66,6 +68,7 @@ Do not include owner/author, change reason, brief schema labels, objective-mappi
 
 - If the member changes the case name or picks another template offered by routing, update and re-render the complete plain-language preview without re-running routing (calling `strata_read_case_intake` behind the scenes if the template changed).
 - If the member changes the decision text, re-run routing with the updated brief, call `strata_read_case_intake` on `kind: "proposal"`, and show the updated complete plain-language preview.
+- If the member gives a different value for a prefilled figure, or confirms a withheld figure, re-render the preview with that value; do not re-run routing.
 - Create only after explicit confirmation of the latest preview.
 
 ## MCP App panel preview and edits
@@ -83,12 +86,23 @@ When the host renders the creation panel:
 - If the member asks in chat to change the decision text before creating, re-evaluate template routing with `strata_record_case_intake`, then refresh the panel via `strata_read_case_intake` on `kind: "proposal"` (stop in plain language on `kind: "no-fit"`).
 - When the panel reports completion, acknowledge the saved case name and case identity in plain business language without asking for another confirmation or calling `strata_record_case_intake` again.
 
+## Company-profile prefill
+
+`strata_read_case_intake` (preview) and `strata_record_case_intake` (creation) return `prefilled`, `prefillCandidates`, and `prefillStatus`. Never show these field names, `fieldKey`, `reason` codes, or `prefillJudgmentId` to the member.
+
+- `prefilled`: show each entry by `label` and `value` for confirmation or override. Do not ask the member to type a shown figure again. A confirmed figure stays out of `answers`; the server fills omitted keys. Put each member override in `answers.keyInputs` as `{ "key": "<prefilled key>", "value": <member value> }`.
+- `prefillCandidates` with `status` `uncertain`: say in plain language that the profile holds `<fact.label>: <fact.value>` but it may not apply to this decision (reason `missing_establishing_context`, `ambiguous_applicability`, `conflicting_candidates`, or `applicability_check_unavailable`), and ask whether to use it or supply another value. With `status` `incompatible`: say the profile figure does not fit the field (`incompatible_value_kind`, `incompatible_unit`, `incompatible_currency`, or `incompatible_period`) and ask for a value in the field's terms. Put a value the member confirms or supplies into `answers.keyInputs` with `fieldKey` as `key`. Never enter a candidate without that confirmation.
+- `prefillStatus` `unavailable` in a preview result: call `strata_read_company_profile`, tell the member that automatic profile matching was unavailable so no figure was prefilled, and offer the `uncertain` `prefillCandidates` exact-label facts for explicit confirmation; handle `incompatible` candidates as in the preceding bullet. Adopt nothing silently and invent no default. In a creation result, report the receipt, tell the member that automatic profile matching was unavailable, and make no further tool call.
+- `prefillStatus` `skipped_empty`: say nothing about prefill.
+- MCP App host: list the `prefilled` figures in the brief panel pointer and say they can be corrected after creation. For `prefillCandidates`, explain in plain language why the figure was not prefilled and say it can be added after creation; do not ask the member to confirm or supply it in chat, because the panel submits only option selections.
+- After creation, compare `structured_content.data.prefilled` only with the previewed figures that the member neither overrode nor confirmed from `prefillCandidates`; report any such figure that was not applied or that changed.
+
 ## Behind-the-scenes creation behavior
 
 Keep these server mechanics internal; never show a persistence list or database object breakdown to the member:
 
 - Routing records one template routing judgment and creates no case.
-- Creation atomically writes the case identity, initial revision (`brief.title` and `brief.description`, with decision question, materiality statement, counterfactual left `null`, and empty constraints until later edits), pinned template configuration, initial intake answers (auto-selecting published options for General investment and Multi-product, and applying matching company-profile facts into `prefilled`), and the `case.intake.recorded` receipt with remaining `needs`.
+- Creation atomically writes the case identity, initial revision (`brief.title` and `brief.description`, with decision question, materiality statement, counterfactual left `null`, and empty constraints until later edits), pinned template configuration, initial intake answers (auto-selecting published options for General investment and Multi-product, and filling omitted key inputs only from company-profile facts the server judges applicable, reported in `prefilled`, while withheld facts return in `prefillCandidates`), and the `case.intake.recorded` receipt with remaining `needs`.
 
 ## Exact tool input
 
@@ -107,7 +121,7 @@ Routing call:
 }
 ```
 
-Creation call, after explicit chat confirmation when no panel is active:
+Creation call, after explicit chat confirmation when no panel is active (`answers` is `{}` only when the member gave no override and confirmed no withheld figure; otherwise it carries the `answers.keyInputs` entries described in [Company-profile prefill](#company-profile-prefill)):
 
 ```json
 {
@@ -125,7 +139,7 @@ Creation call, after explicit chat confirmation when no panel is active:
 }
 ```
 
-The routing call omits `answers` and `routing`. The creation call requires `answers` (send `{}`) and `routing`. Neither call accepts a case identifier, an identity field, or `null` for any property. Send the brief confirmed in the latest preview.
+The routing call omits `answers` and `routing`. The creation call requires `answers` (`{}` when the member gave no override and confirmed no withheld figure, otherwise the `answers.keyInputs` entries from Company-profile prefill) and `routing`. Neither call accepts a case identifier, an identity field, or `null` for any property. Send the brief confirmed in the latest preview.
 
 ## Retry identity
 
@@ -145,5 +159,5 @@ After chat-executed creation succeeds, stop tool use and give a plain-language r
 - states only the safe saved case identity (`caseKey` and `caseRevisionNumber` from `structured_content.data.receipt`, never `authorUserId`, `changeReason`, `idempotencyKey`, or `replayed`);
 - names any selected options using published option names from `strata_read_case_intake`, stating when options were selected automatically (General investment and Multi-product) or noting when option selection remains unanswered (Support-AI created from chat);
 - explains that initial intake selections become saved alternatives—and template assumptions and the calculation model are adopted, enabling calculation—only once a draft is reviewed and explicitly accepted;
-- reports any applied company-profile figures (`structured_content.data.prefilled`) and remaining unanswered questions (`structured_content.data.needs`) in plain language; and
+- reports the applied company-profile figures (`structured_content.data.prefilled`), any withheld figures still awaiting the member (`structured_content.data.prefillCandidates`), and remaining unanswered questions (`structured_content.data.needs`) in plain language; and
 - offers supported next steps (completing remaining questions or requesting and reviewing a draft) without starting that next task in this turn.

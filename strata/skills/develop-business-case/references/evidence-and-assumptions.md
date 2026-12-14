@@ -213,6 +213,8 @@ Effect: creates one successor case revision or none.
 
 Render every entry block completely: the preview names every entry the call will save. Render each block's owner exactly as the single-save preview renders it.
 
+When every entry cites already-registered evidence, the whole batch is one write: preview every entry together and confirm once. For example, 11 assumptions citing one registered Finance estimate take one preview of all 11 and one confirmation. When entries cite unregistered evidence, register each new evidence item first with its own preview and confirmation, then preview the batch and confirm it once: one confirmation per new evidence item plus one for the assumption batch. For example, one new evidence item takes two confirmations in total. The batch call commits all accepted entries together and creates exactly one successor case revision. Give an exact confirmation count only once the reads show which cited items are already registered. If the product gains a combined register-and-save, rewrite this two-confirmation example to match it.
+
 ## Assumption batch input shape
 
 The batch preview uses the shared case head once plus `entries`, an array of 1..25 items. Each entry holds the complete `assumption` wrapper from the create shape above; an update entry adds `caseAssumptionId` with `expectedAssumptionRevisionId` together, exactly as a single-save revision does. The block is a non-executable shape template; never send its angle-bracket placeholder text. The preview omits `idempotencyKey`; add that one field only after confirmation:

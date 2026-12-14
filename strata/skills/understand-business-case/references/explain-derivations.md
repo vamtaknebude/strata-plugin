@@ -15,8 +15,8 @@ values, or trace content the tool did not return.
 - Call `strata_read_calculation_run` with `projection: "derivation"`.
 - For a Model Item, supply `runId`, `optionRevisionId`, `scenarioRevisionId`,
   and `modelItemKey`, for example `{ "runId": "<uuid>",
-"optionRevisionId": "<uuid>", "scenarioRevisionId": "<uuid>",
-"projection": "derivation", "modelItemKey": "margin_share" }`.
+  "optionRevisionId": "<uuid>", "scenarioRevisionId": "<uuid>",
+  "projection": "derivation", "modelItemKey": "margin_share" }`.
 - For a Pairwise result, supply `runId`, `optionRevisionId`,
   `scenarioRevisionId`, and `pairwiseResultKey`. The server resolves the
   Counterfactual from the retained Run.
