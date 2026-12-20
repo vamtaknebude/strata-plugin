@@ -34,7 +34,7 @@ Find assigned work with `strata_list_assumption_delegations` and `view` `assigne
 
 ## Read the grouped inbox
 
-`strata_list_assumption_delegations` with `view` `assigned_to_me` returns `groups`, one per Assumption group. Each group carries `batchId`, `caseKey`, the `card` key and title, `children`, the `question`, `dueDate`, the `requester`, and `recordedAt`. Only the assignee inbox exposes grouped output; `created_by_me` and `awaiting_adoption` return flat `delegations`. These reads need no confirmation and are safe to retry.
+`strata_list_assumption_delegations` with `view` `assigned_to_me` returns `groups`, one per Assumption group. Each group carries `batchId`, `caseKey`, nullable `card`, `children`, `question`, `dueDate`, `requester`, and `recordedAt`. When present, `card` carries `key`, `title`, nullable `owner`, nullable `approver`, and `stage` (`Draft`, `Proposed`, `Challenged`, `Validated & Committed`, `Approved`, or `Monitored`). Each non-null `owner` or `approver` carries `userId`, nullable `displayName`, and `email`. Only the assignee inbox exposes grouped output; `created_by_me` and `awaiting_adoption` return flat `delegations`. These reads need no confirmation and are safe to retry.
 
 ## Save and submit a Response
 

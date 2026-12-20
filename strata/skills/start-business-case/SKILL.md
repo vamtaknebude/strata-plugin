@@ -5,19 +5,19 @@ description: Elicit, preview, confirm, and create an initial Uprali business cas
 
 # Start Business Case
 
-Create one Uprali case from a brief (title and decision description) and confirmed template. Creation pins configuration, records the first revision, and lists unanswered needs; it saves no framing detail, alternatives, drafts, evidence, or decisions. Use approval tools for approvals.
+Create one Uprali case from a brief (title and decision description) and confirmed template. Creation pins configuration, records its first revision and lists unanswered needs; it saves no framing, alternatives, drafts, evidence, or decisions. Use approval tools.
 
-Use only the user's messages and named Uprali tools. Do not use shell, filesystem, environment, web, resource-listing, or UUID tools.
+Use only user messages and named Uprali tools. Do not use shell, filesystem, environment, web, resource listing, or UUID tools.
 
 When the Uprali tools are unavailable, Uprali is not connected in this client. Stop before any other step and ask the user to connect it to `https://strata-utrtwerwt.sprava.ai/api/mcp`: in Claude on the web, open the `strata` plugin's connector page and select Connect; in the Claude desktop app, open Customize, Connectors; in the Claude Code CLI, run `/mcp`; in another client, its own MCP sign-in.
 
-Creation invariant: after chat creation via `strata_record_case_intake` succeeds, stop tool use. Report only safe receipt identifiers (`caseKey`, `caseRevisionNumber`) from `structured_content.data.receipt`; never print `authorUserId`, `changeReason`, `idempotencyKey`, or `replayed`, or invent or replay a receipt. On MCP App panel completion, acknowledge the saved case name and identity without re-confirming or calling `strata_record_case_intake` again.
+Creation invariant: after current-chat creation via `strata_record_case_intake` or MRTR creation via `strata_review_case_creation` succeeds, stop tool use. Report only safe receipt identifiers (`caseKey`, `caseRevisionNumber`) from `structured_content.data.receipt` or `structured_content.data.intake.receipt`, respectively; never print `authorUserId`, `changeReason`, `idempotencyKey`, or `replayed`, or invent or replay a receipt. On MCP App panel completion, acknowledge the saved case name and identity without re-confirming or calling `strata_record_case_intake` again.
 
 ## Organization
 
 Call `strata_connection_context` first only when the active organization is unset; do not verify explicit organization and user context.
 
-When company facts are needed or asked, call `strata_read_company_profile` first and report absent facts as missing.
+For company facts, call `strata_read_company_profile` first; report missing facts as missing.
 
 The server derives the authenticated user as owner and author. Never ask for owner/author, tenancy, case, revision, configuration, or idempotency fields, or display them except post-creation `caseKey` and `caseRevisionNumber`. A sponsor is not the initial owner.
 
@@ -27,37 +27,39 @@ Read [the normalized draft rules](references/normalized-draft.md) before draftin
 
 ## Ask one focused question at a time
 
-Before routing, ask one single-line question with one question mark for the top missing or ambiguous gap (never bundle questions or repeat supplied facts):
+Before routing, ask one single-line question with one ? about the top missing or ambiguous gap; no bundles or repeats:
 
 1. decision the case is about (`brief.description`);
 2. short case name (`brief.title`), when neither supplied nor inferable (disclose inferences).
 
-Never ask separately why the member is starting the case or for a change reason. Keep volunteered reasons, constraints, deadlines, or alternatives inside `brief.description` within 2,000 chars, preserve supplied wording without inventing facts, leave unanswered framing unset, and note in plain language that extra details can be added after creation. Re-evaluate after each answer; do not route until both brief fields are clear.
+Never ask separately why the member is starting the case or for a change reason. Keep volunteered reasons, constraints, deadlines, or alternatives in `brief.description` (max 2,000 chars); preserve wording, invent no facts, leave unanswered framing unset, and say details can be added after creation. Re-evaluate after each answer; route only when both brief fields are clear.
 
 ## Route the template
 
-When the brief is clear, call `strata_record_case_intake` once to route with `brief`, a nonblank internal `changeReason` behind the scenes, and a directly constructed UUID `idempotencyKey` (omit `answers`, `routing`, and case IDs). Routing creates no case.
+When clear, route once via `strata_record_case_intake` with `brief`, internal nonblank `changeReason`, and a directly constructed UUID `idempotencyKey`; omit `answers`, `routing`, and case IDs. No case is created.
 
 Check `structured_content.data.routing`:
 
-- `kind: "no-fit"`: stop without creating a case and reply in plain business language that no Uprali case type fits (no technical routing details).
-- `kind: "proposal"`: confirm every proposal regardless of confidence without numeric confidence, raw `templateKey`, or `judgmentId` in user text (retain `judgmentId` and `templates` internally). Immediately call `strata_read_case_intake` with `templateKey`, `brief`, and complete `routingResult` (`structured_content.data.routing`) so App hosts render **Case name** prefilled and **Create business case** active.
+- `kind: "no-fit"`: stop; tell the member in plain business language that no Uprali case type fits; omit technical routing details.
+- `kind: "proposal"`: confirm every proposal regardless of confidence. Keep numeric confidence, raw `templateKey`, and `judgmentId` out of user text; retain `judgmentId` and `templates` internally. With no known pending review or review-call replay, immediately call `strata_read_case_intake` with `templateKey`, `brief`, and complete `routingResult` (`structured_content.data.routing`). Use the surface the member actually sees; do not infer panel visibility from host name or Apps advertisement.
 
 ## Preview and confirm
 
-Detect App hosts by panel visibility and member feedback.
+**Pending review:** Resume the same review call with original arguments before any new-proposal read or surface choice; never confirm or write directly again.
 
-**MCP App host (panel visible):** Treat the panel as the preview. Send at most a brief plain-language pointer to review or edit the case name and click **Create business case** in the panel; emit no duplicate preview or code block or ask for typed confirmation. Panel name edits need no re-route. If the member asks in chat to switch to another offered template, refresh the panel via `strata_read_case_intake` with the chosen `templateKey`, unchanged `brief`, and complete `routingResult`. On an in-chat decision-text edit, re-run routing and refresh the panel on proposal via `strata_read_case_intake`.
+**MCP App (panel visible):** Use the panel as preview. Point to name edit and **Create business case**; do not duplicate the preview, give code, or ask chat confirmation. Name edits do not re-route. For a template switch, call `strata_read_case_intake` with selected `templateKey`, unchanged `brief`, and full `routingResult`. Decision edits re-route; refresh the proposal.
 
-**Non-App host (or no panel visible):** Show one ordinary chat-text preview (never a code block) per [the preview format](references/coherent-initial-case.md#plain-language-preview): short Uprali lead, `Name:`, `Decision:`, `Type of case:` (human-readable name only), plain post-creation edit note, and `Shall I create it?`. Always omit internal schema labels, keys, confidence scores, persistence lists, and retry rules; omit option/need lists unless asked. On name or offered-template edits, re-render the preview without re-routing (calling `strata_read_case_intake` behind the scenes if the template changed); on decision-text edits, re-run routing and re-render. Create only after explicit confirmation of the latest preview.
+**No panel or member reports missing:** Follow `chatNext`. For `mrtr`, open review with original arguments first. On `input_required`, continue form review of the latest proposal. Report creation on receipt. Ask in chat only on `use_current_chat`. For `current_chat`, show the existing preview and ask once. Apps alone do not prove visibility. A routing replay is new unless this interaction opened review.
 
-**Company-profile figures:** Follow [profile prefill](references/coherent-initial-case.md#company-profile-prefill): show each `prefilled` figure for confirmation or override without re-entry, explain withheld `prefillCandidates`, and on `prefillStatus` `unavailable` say automatic matching was unavailable. Never adopt an unconfirmed figure.
+**Current chat:** Use [format](references/coherent-initial-case.md#plain-language-preview): lead, `Name:`, `Decision:`, `Type of case:` (copy selected `strata_read_case_intake.template.name` verbatim), edit note, and `Shall I create it?`. Omit schemas, keys, confidence, internals, and retry rules; list options/needs only if asked. Name edits rerender; template edits reread; decisions reroute. Create only after confirmation.
+
+**Profile prefill (current chat only):** Follow [profile prefill](references/coherent-initial-case.md#company-profile-prefill): confirm `prefilled` figures without re-entry, explain withheld `prefillCandidates`, and report unavailable matching. Never adopt an unconfirmed figure.
 
 **Safe stops and on-demand questions:** Cancellation or hesitation creates no case; reply in plain business language. Answer explicit pre- or post-creation questions about template options or absent alternatives in plain language using published option names per [option lifecycle](references/coherent-initial-case.md#intake-selection-and-lifecycle), without code blocks, persistence internals, or disabling an active panel.
 
 ## Create from chat and report
 
-After explicit confirmation of the latest non-App preview:
+After confirming the latest current-chat preview, selected initially or reached through `use_current_chat`:
 
 1. Construct a UUID `idempotencyKey` directly.
 2. Call `strata_record_case_intake` once with confirmed `brief`, internal nonblank `changeReason`, `answers` (`{}` plus member-given figures), `routing: { "templateKey": "<confirmed>", "templateRoutingJudgmentId": "<judgmentId>" }`, and `idempotencyKey`.

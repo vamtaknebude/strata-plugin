@@ -6,7 +6,7 @@
 > customer workspace access or customer production use.
 
 Strata helps teams create, develop, calculate, and understand evidence-aware
-business cases. The plugin installs four shared workflow skills and a connection
+business cases. The plugin installs five shared workflow skills and a connection
 definition that contains no credentials. A Strata maintainer must provision and
 authorize each operator in WorkOS Staging. Strata offers no self-service staging
 enrollment.
@@ -18,7 +18,7 @@ This repository contains no ChatGPT submission package.
 
 ## What the plugin installs
 
-The package contains four skill directories, portable metadata, native Claude
+The package contains five skill directories, portable metadata, native Claude
 Code and Codex metadata, and the hosted MCP URL. Every package format uses the
 same skill files.
 
@@ -48,6 +48,7 @@ skills under the `strata` namespace:
 - `/strata:develop-business-case`
 - `/strata:calculate-business-case`
 - `/strata:understand-business-case`
+- `/strata:report-feedback`
 
 In the Claude Code CLI, run `/mcp`, select the bundled `strata` server, and
 complete browser OAuth. Do not paste the callback code or any token into chat.
@@ -137,6 +138,7 @@ Start a new Codex task and confirm that Codex lists these skills:
 - `$strata:develop-business-case`
 - `$strata:calculate-business-case`
 - `$strata:understand-business-case`
+- `$strata:report-feedback`
 
 Complete browser OAuth and verify the remote endpoint:
 
@@ -187,7 +189,7 @@ hermes mcp test strata
 ```
 
 Complete OAuth in the browser. Use `skills_list` and `skill_view` in a new Hermes
-session to confirm the four installed skills. Ask for the Strata connection
+session to confirm the five installed skills. Ask for the Strata connection
 context before using writes. Do not use write guidance until the read succeeds
 and the installed Hermes version exposes the expected write tools.
 

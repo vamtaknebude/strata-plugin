@@ -50,7 +50,7 @@ The result's `caseReference` identifies the selected exact revision, current rev
 
 ### Read history
 
-Call `strata_list_case_revisions` with both case IDs and a `limit` from 1 through 25. A history item identifies the immutable `revisionId`, `revisionNumber`, `operation`, author, and recorded time. Visible operations include a change reason and, when applicable, exact subject IDs. A restricted assumption history item may expose only `access: masked` and `operation: case.assumption.changed`.
+Call `strata_list_case_revisions` with both case IDs and a `limit` from 1 through 25. A history item identifies the immutable `revisionId`, `revisionNumber`, `operation`, author, recorded time, change reason, and, when applicable, exact subject IDs.
 
 History order is not a parent pointer. Use `caseReference.parentCaseRevisionId` from an exact projection to determine “previous.”
 
@@ -60,7 +60,7 @@ Call `strata_compare_case_revisions` with both case IDs, `fromCaseRevisionId`, `
 
 For “what changed since the previous revision,” first read the current `overview`. If its `parentCaseRevisionId` is present, call the comparison directly with that parent as `fromCaseRevisionId` and the overview's `caseRevisionId` as `toCaseRevisionId`. Do not call `strata_list_case_revisions`; the overview already supplies the immutable parent edge, and history order is not a parent pointer. If no parent ID is present, the selected revision is a root and has no previous revision to compare.
 
-Narrative comparison items return `changedFields` and exact from/to lineage. Alternative, assumption, and scenario items return a stable subject ID, `added`, `changed`, or `removed`, and available exact subject-revision IDs and lineage. Masked assumption changes disclose no IDs or lineage.
+Narrative comparison items return `changedFields` and exact from/to lineage. Alternative, assumption, and scenario items return a stable subject ID, `added`, `changed`, or `removed`, and available exact subject-revision IDs and lineage.
 
 Summarize every comparison item. In particular, enumerate every narrative `changedFields` value (for example, both `objective` and `deadline`) rather than inferring a single headline from the first changed field. When the selected current overview contains the field, include that exact current value beside the field name. This uses data already returned; do not add a parent-overview read merely to obtain the old value.
 
@@ -81,8 +81,6 @@ Do not omit `caseRevisionId`. The tool requires it. Omission is `INPUT_INVALID`.
 From a `definition` result, report `caseRevisionId`, `businessCaseModelId`, `modelRevisionId`, and `modelRevisionNumber` as returned. Do not replace them with another revision.
 
 From a `readiness` result, report `result.status`. When it is `blocked`, list every `result.blockers` entry in array order. For each entry copy `code`, `diagnostic`, `subject.kind`, `subject.id`, and, when present, `dependency.kind` and `dependency.id`. For `CALCULATION_LIMIT_EXCEEDED` also copy `limit.measure`, `limit.estimated`, and `limit.maximum`. When status is `ready`, the blocker list is empty. Do not add a blocker.
-
-Put each returned UUID subject or dependency id in the scenario `exactIds` as well as in the summary. Put a non-UUID subject id, such as a Model Item key, in the summary.
 
 Do not repair the model, recommend a change, rank options, or calculate a value. Do not ask for confirmation.
 
@@ -113,9 +111,7 @@ These rules are steps 5 and 6 of the Read workflow in `SKILL.md`.
 - For evidence, preserve source kind, citation, role, captured/observed/recorded times, and supersession separately. `supersedesEvidenceItemId` is a lineage edge, not deletion of the older item.
 - Counts describe records in Uprali; they do not establish completeness or correctness.
 
-## Restricted data and failures
-
-Treat masked values as an authorization boundary. Repeat only returned mask labels, field labels/keys, ordinals, roles, and counts. Do not reconstruct masked IDs or values from comparison, history, scenario, or evidence output.
+## Failures
 
 Use stable errors literally:
 

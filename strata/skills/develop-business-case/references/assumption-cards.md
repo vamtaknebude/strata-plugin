@@ -5,16 +5,16 @@ Use this reference only when `strata_save_assumption_card`, `strata_confirm_assu
 ## Concepts
 
 - An Assumption Card is a named group of Assumptions on one case, laid out by the case's pinned template. Its title, description, headline metric (label, plain-language formula, optional Model Item key), and ordered Assumption field keys come from the layout, not from user input.
-- The responsible member is information only and may be unassigned. It does not restrict who may save or confirm the card.
+- The owner and approver are information only and may be unassigned. They do not restrict who may save or confirm the card.
 - The card status is derived from the Assumptions on the card. `confirmed` means the card has at least one field, every field holds a current revision, and every one of those revisions counts as confirmed: a revision counts as confirmed when a card confirmation recorded it or when the adoption of a delegated Submission produced it. `modified` means a confirmation event exists and the card is not confirmed. Otherwise the card is `pending`; a never-confirmed card with some confirmed Assumptions shows `pending` with its confirmed and total counts.
 
 ## Read before each write
 
-Call `strata_list_assumption_cards` with the exact `investmentCaseId` before each card write. Each card carries its `cardKey`, title, description, headline metric, responsible member (`userId`, nullable `displayName`, `email`) or none, status, confirmed and total counts, and one entry per layout field in field order: `fieldKey`, `fieldLabel`, `present`, `assumptionId`, `currentRevisionId`, `currentRevisionNumber`, `confirmed`, and `value`, with a not-yet-present entry for a field with no current revision.
+Call `strata_list_assumption_cards` with the exact `investmentCaseId` before each card write. Pass optional `decisionCycleId` to select that cycle's current state; omit it for the latest cycle. Each card returns `cardKey`, title, description, headline metric, `owner` (`userId`, nullable `displayName`, `email`) or `null`, `approver` (`userId`, nullable `displayName`, `email`) or `null`, `stage` (`Draft`, `Proposed`, `Challenged`, `Validated & Committed`, `Approved`, or `Monitored`), status, and confirmed and total counts. Each card also returns one entry per layout field in field order: `fieldKey`, `fieldLabel`, `present`, `assumptionId`, `currentRevisionId`, `currentRevisionNumber`, `confirmed`, and `value`. Fields with no current revision return a not-yet-present entry.
 
 ## Save a card
 
-Each save sets, changes, or clears only the responsible member. Send `investmentCaseId`, `cardKey`, `responsibleMemberUserId` (`null` clears), `expectedResponsibleMemberUserId` (the last-read member, `null` when the card had none), and a fresh `idempotencyKey`. Resolve a named member with `strata_list_organization_members`; the member must be an active member of the tenant. Show the card, the current member, and the new member; wait for approval before sending.
+Each save sets, changes, or clears only the owner and approver. Send `investmentCaseId`, `cardKey`, `ownerUserId` (`null` clears), `approverUserId` (`null` clears), `expectedOwnerUserId` (the last-read owner, `null` when the card had none), `expectedApproverUserId` (the last-read approver, `null` when the card had none), and a fresh `idempotencyKey`. Resolve a named member with `strata_list_organization_members`; the member must be an active member of the tenant. Show the card, the current owner and approver, and the new owner and approver; wait for approval before sending.
 
 ## Confirm a card
 
@@ -34,4 +34,4 @@ Use the product for evidence-aware business-case work (drafting, delegation conf
 
 ## Retry
 
-Use a fresh `idempotencyKey` for each write the user approves. Retry an ambiguous result only with the same key and unchanged input. On `STALE_STATE`, list the cards again, show the changed preview, wait for the user's approval, and use a new key: `stale-revisions` for a moved Assumption revision set, `stale-responsible-member` for a moved member. On `CARD_INPUT_REJECTED`, report the named field keys and reasons (`missing`, `open_delegation`, `unevidenced`) and make no further write until the inputs are fixed.
+Use a fresh `idempotencyKey` for each write the user approves. Retry an ambiguous result only with the same key and unchanged input. On `STALE_STATE`, list the cards again, show the changed preview, wait for the user's approval, and use a new key: `stale-revisions` for a moved Assumption revision set, `stale-card-assignment` for a moved owner or approver. On `CARD_INPUT_REJECTED`, report the named field keys and reasons (`missing`, `open_delegation`, `unevidenced`) and make no further write until the inputs are fixed.

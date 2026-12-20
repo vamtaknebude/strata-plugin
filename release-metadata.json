@@ -33,7 +33,7 @@
     "strata/skills/start-business-case/references/normalized-draft.md",
     "strata/skills/start-business-case/references/recovery.md",
     "strata/skills/understand-business-case/SKILL.md",
-    "strata/skills/understand-business-case/references/evidence-and-restricted-data.md",
+    "strata/skills/understand-business-case/references/evidence-and-source-references.md",
     "strata/skills/understand-business-case/references/exact-reads-history-and-lineage.md",
     "strata/skills/understand-business-case/references/explain-derivations.md",
     "strata/skills/understand-business-case/references/explain-verification.md",
@@ -46,7 +46,7 @@
     "release-metadata.json"
   ],
   "mcpUrl": "https://strata-utrtwerwt.sprava.ai/api/mcp",
-  "packageDigest": "8542b0f5a07db8dc768cf61331776b5636bfc213201eaf28522dfe5ba50e907f",
+  "packageDigest": "3e7e26e681c53806ddf1351a195bea41e3ac7fc34231627b4c14f4c9fc0c89d2",
   "packages": [
     {
       "files": [
@@ -81,7 +81,7 @@
         "skills/start-business-case/references/normalized-draft.md",
         "skills/start-business-case/references/recovery.md",
         "skills/understand-business-case/SKILL.md",
-        "skills/understand-business-case/references/evidence-and-restricted-data.md",
+        "skills/understand-business-case/references/evidence-and-source-references.md",
         "skills/understand-business-case/references/exact-reads-history-and-lineage.md",
         "skills/understand-business-case/references/explain-derivations.md",
         "skills/understand-business-case/references/explain-verification.md",
@@ -99,7 +99,7 @@
   ],
   "plugin": {
     "name": "strata",
-    "version": "0.5.0-staging.31"
+    "version": "0.5.0-staging.32"
   },
   "schemaVersion": 1,
   "skills": [
@@ -110,7 +110,7 @@
     "understand-business-case"
   ],
   "source": {
-    "commit": "a8407868677dd52f8c32c3f8d1182cd59e41a3e8",
+    "commit": "38806f4ee380d55952266da703cd0381f32b5c42",
     "repository": "vamtaknebude/strata"
   }
 }

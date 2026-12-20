@@ -25,13 +25,13 @@ For a scalar Scenario, use the stable `assumptionId` as the scalar command requi
 - A scalar `numeric_delta` carries a delta in the driver's authored shape: a numeric value with its unit, or a `money` value `{ "kind": "money", "amount": "<decimal in major unit>", "currencyCode": "<supported code>" }` whose code exactly matches the driver's code (a `money_range` driver also takes a scalar `money` delta with its code).
 - A series `replace` contains the complete compatible source series. It uses the source value kind and every covered Relative Period in source order.
 - A series `numeric_delta` contains one typed delta for every covered Relative Period. Its series value declares the source `valueKind` (`"numeric"` or `"money"`); a numeric point retains the source `unitKey`, and a money series carries one `currencyCode` beside its points, for example `{ "valueKind": "money", "currencyCode": "EUR", "points": [{ "relativePeriodKey": "<covered Relative Period>", "value": { "kind": "money", "amount": "12.50" } }] }` (a per-point code is rejected).
-- A series `percentage_delta` contains one decimal ratio for every covered Relative Period and requires a `numeric` driver; `numeric_range` and monetary series drivers are incompatible with `percentage_delta`.
+- A series `percentage_delta` contains one decimal ratio for every covered Relative Period and requires a series driver whose contract value kind is `numeric` or `money`. Against a `money` driver it requires `roundingMode` (one of the modes the tool schema publishes, as for scalar `percentage_delta`); against a `numeric` driver it must omit `roundingMode`. A `numeric_range` driver is incompatible with series `percentage_delta`.
 
 Send only a currency code the tool schema publishes: the schema carries the supported-code enum, and a code outside that set is rejected. Do not list codes from memory.
 
 Adjustments carry the authored money form when sending to `strata_save_scenario`; reads return the realized form with `amountCents` (or `lowerAmountCents`/`upperAmountCents`). Never send a realized field.
 
-Refuse Not Applicable, masked, missing, or incompatible source facts. Do not convert units, currencies, value kinds, ranges, dates, or percentages. Never silently revise `isSensitivityDriver` to make an adjustment pass.
+Refuse Not Applicable, missing, or incompatible source facts. Do not convert units, currencies, value kinds, ranges, dates, or percentages. Never silently revise `isSensitivityDriver` to make an adjustment pass.
 
 ## Preview
 
@@ -105,7 +105,7 @@ Use the scalar shape only for scalar Scenario work. A series Scenario uses the e
 }
 ```
 
-For `replace`, the series value and each point have the source value kind. Every point has `relativePeriodKey` and exactly one of `value` or `notApplicable`. For `numeric_delta`, use `operation: "numeric_delta"`, include the source `valueKind` (`"numeric"` or `"money"`), and provide points shaped as `{ "relativePeriodKey": "<covered Relative Period>", "value": "<compatible typed value>" }`, where a money series carries one `currencyCode` beside its points and each point value omits it. For `percentage_delta`, use `operation: "percentage_delta"` and provide points shaped as `{ "relativePeriodKey": "<covered Relative Period>", "value": "<decimal ratio>" }`. The first and last keys and every point must exactly cover the returned source series coverage.
+For `replace`, the series value and each point have the source value kind. Every point has `relativePeriodKey` and exactly one of `value` or `notApplicable`. For `numeric_delta`, use `operation: "numeric_delta"`, include the source `valueKind` (`"numeric"` or `"money"`), and provide points shaped as `{ "relativePeriodKey": "<covered Relative Period>", "value": "<compatible typed value>" }`, where a money series carries one `currencyCode` beside its points and each point value omits it. For `percentage_delta`, use `operation: "percentage_delta"` and provide points shaped as `{ "relativePeriodKey": "<covered Relative Period>", "value": "<decimal ratio>" }`; add the optional `roundingMode` beside `operation` only when the source driver is a `money` series, where it is required, and omit it for a `numeric` series. The first and last keys and every point must exactly cover the returned source series coverage.
 
 A revision uses the same complete `scenario` object and adds these two top-level fields together:
 
