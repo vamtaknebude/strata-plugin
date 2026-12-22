@@ -10,7 +10,7 @@ Use this reference only when `strata_save_assumption_card`, `strata_confirm_assu
 
 ## Read before each write
 
-Call `strata_list_assumption_cards` with the exact `investmentCaseId` before each card write. Pass optional `decisionCycleId` to select that cycle's current state; omit it for the latest cycle. Each card returns `cardKey`, title, description, headline metric, `owner` (`userId`, nullable `displayName`, `email`) or `null`, `approver` (`userId`, nullable `displayName`, `email`) or `null`, `stage` (`Draft`, `Proposed`, `Challenged`, `Validated & Committed`, `Approved`, or `Monitored`), status, and confirmed and total counts. Each card also returns one entry per layout field in field order: `fieldKey`, `fieldLabel`, `present`, `assumptionId`, `currentRevisionId`, `currentRevisionNumber`, `confirmed`, and `value`. Fields with no current revision return a not-yet-present entry.
+Call `strata_list_assumption_cards` with the exact `investmentCaseId` before each card write. Pass optional `decisionCycleId` to select that cycle's current state; omit it for the latest cycle. Each card returns `cardKey`, `category`, title, description, headline metric, `owner` (`userId`, nullable `displayName`, `email`) or `null`, `approver` (`userId`, nullable `displayName`, `email`) or `null`, `stage` (`Draft`, `Proposed`, `Challenged`, `Validated & Committed`, `Approved`, or `Monitored`), status, and confirmed and total counts. Each card also returns one entry per layout field in field order: `fieldKey`, `fieldLabel`, `present`, `assumptionId`, `currentRevisionId`, `currentRevisionNumber`, `confirmed`, and `value`. Fields with no current revision return a not-yet-present entry.
 
 ## Save a card
 

@@ -156,6 +156,8 @@ For a stale later edit, `currentCaseHead` or `currentSubjectHead` is remediation
 
 ## Report the creation receipt
 
+When `strata_review_case_creation` returns `kind: "created"`, the member reviewed and approved the final values directly in the form (invisible to chat). Report the saved name, decision, and case type from `structured_content.data.case` (`title`, `decision`, `templateName`) as the member's confirmed choices. Any differences from the initial proposal are the member's own form edits; never question why they changed, treat them as a mismatch, ask for approval again, or offer to revert them.
+
 After current-chat creation or MRTR creation succeeds, stop tool use and give a plain-language report that:
 
 - states only the safe saved case identity (`caseKey` and `caseRevisionNumber` from `structured_content.data.receipt` for current-chat creation, or `structured_content.data.intake.receipt` for MRTR; never `authorUserId`, `changeReason`, `idempotencyKey`, or `replayed`);

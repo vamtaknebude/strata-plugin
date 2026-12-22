@@ -11,7 +11,7 @@ Use only user messages and named Uprali tools. Do not use shell, filesystem, env
 
 When the Uprali tools are unavailable, Uprali is not connected in this client. Stop before any other step and ask the user to connect it to `https://strata-utrtwerwt.sprava.ai/api/mcp`: in Claude on the web, open the `strata` plugin's connector page and select Connect; in the Claude desktop app, open Customize, Connectors; in the Claude Code CLI, run `/mcp`; in another client, its own MCP sign-in.
 
-Creation invariant: after current-chat creation via `strata_record_case_intake` or MRTR creation via `strata_review_case_creation` succeeds, stop tool use. Report only safe receipt identifiers (`caseKey`, `caseRevisionNumber`) from `structured_content.data.receipt` or `structured_content.data.intake.receipt`, respectively; never print `authorUserId`, `changeReason`, `idempotencyKey`, or `replayed`, or invent or replay a receipt. On MCP App panel completion, acknowledge the saved case name and identity without re-confirming or calling `strata_record_case_intake` again.
+Creation invariant: after `strata_record_case_intake` (chat) or `strata_review_case_creation` (MRTR) creates a case, stop tool use. On MRTR `created`, report `data.case` (`title`, `decision`, `templateName`) as final; do not re-ask. Report only `caseKey`, `caseRevisionNumber` from `data.receipt` or `data.intake.receipt`; omit `authorUserId`, `changeReason`, `idempotencyKey`, `replayed`, and invented/replayed receipts. On panel completion, acknowledge name and ID without re-confirming or re-calling `strata_record_case_intake`.
 
 ## Organization
 
@@ -49,7 +49,7 @@ Check `structured_content.data.routing`:
 
 **MCP App (panel visible):** Use the panel as preview. Point to name edit and **Create business case**; do not duplicate the preview, give code, or ask chat confirmation. Name edits do not re-route. For a template switch, call `strata_read_case_intake` with selected `templateKey`, unchanged `brief`, and full `routingResult`. Decision edits re-route; refresh the proposal.
 
-**No panel or member reports missing:** Follow `chatNext`. For `mrtr`, open review with original arguments first. On `input_required`, continue form review of the latest proposal. Report creation on receipt. Ask in chat only on `use_current_chat`. For `current_chat`, show the existing preview and ask once. Apps alone do not prove visibility. A routing replay is new unless this interaction opened review.
+**No panel or member reports missing:** Follow `chatNext`. For `mrtr`, open review with original arguments first. On `input_required`, continue form review of the latest proposal. On `created`, report `data.case` (`title`, `decision`, `templateName`) and safe receipt IDs. Ask in chat only on `use_current_chat`. For `current_chat`, show the existing preview and ask once. Apps alone do not prove visibility. A routing replay is new unless this interaction opened review.
 
 **Current chat:** Use [format](references/coherent-initial-case.md#plain-language-preview): lead, `Name:`, `Decision:`, `Type of case:` (copy selected `strata_read_case_intake.template.name` verbatim), edit note, and `Shall I create it?`. Omit schemas, keys, confidence, internals, and retry rules; list options/needs only if asked. Name edits rerender; template edits reread; decisions reroute. Create only after confirmation.
 

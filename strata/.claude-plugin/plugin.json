@@ -1,7 +1,7 @@
 {
   "name": "strata",
   "displayName": "Uprali (Staging)",
-  "version": "0.5.0-staging.32",
+  "version": "0.5.0-staging.33",
   "description": "Use the Uprali staging service for evidence-aware business-case work.",
   "author": {
     "name": "Uprali",
