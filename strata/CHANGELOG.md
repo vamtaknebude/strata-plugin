@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- An approval step record may omit text; a change request and a rejection
+  still require it (#4587).
+- `develop-business-case` passes `headApprovalPathRevisionNumber` from
+  `strata_read_approval_path` as `expectedApprovalPathRevisionNumber`, so a
+  case can be sent again along a path saved after a change request (#4590).
+
+The `strata`, `uprali-demo`, and `uprali-demo-chatgpt` packages carry the same
+delegation read and Assumption Card review changes.
+
+- `strata_list_assumption_delegations` with view `assigned_to_me` accepts
+  lifecycle `open`, which lists `awaiting_response` and `awaiting_adoption`
+  together. The default stays `awaiting_response`. Each inbox group adds
+  `caseTitle` and `decisionCycleId`; each child adds `dueDate`, `overdue`,
+  `submittedAt`, and `returned` (#5265).
+- `strata_read_assumption_delegation` adds the top-level `caseTitle` (#5265).
+- `develop-business-case` records an approval or a rejection of an Assumption
+  Card through `strata_review_assumption_card`. A rejection needs a note and at
+  least one marked entry, and it may carry a suggested value for each entry
+  (#5214).
+
 ## 0.5.0-staging.20
 
 The `strata`, `uprali-demo`, and `uprali-demo-chatgpt` packages carry the same

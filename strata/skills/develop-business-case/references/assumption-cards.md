@@ -24,6 +24,12 @@ When the user asks to confirm several cards at once, show one preview of the nam
 
 A press of "Confirm card" or "Confirm all cards" in the workspace App is the user's approval, and the App confirms those cards itself through the host one at a time at their listed revisions, stopping at the first failure. It refuses a card with no present inputs. The App's model context names the case key, the card titles, the `investmentCaseId`, and the `cardKeys` it confirmed, and keeps that last action with every later selection until the App's next action replaces it. The cards it names are confirmed: report them and send no `strata_confirm_assumption_card` for them.
 
+## Review a card
+
+Review a card only when the user asks to approve or reject it. Show the card's title, its status, and each entry's current revision, then state what the review records. Wait for approval before sending one `strata_review_assumption_card` with `investmentCaseId`, `cardKey`, the complete `expectedAssumptionRevisions` pairs, `expectedLatestReviewId` from the latest card read (`null` when the card has no review yet), and a fresh `idempotencyKey`.
+
+Use `outcome` `approved` to approve the card. A rejection uses `outcome` `denied` and needs a `note` with the reason and at least one entry in `markedEntries`. Each marked entry names an `assumptionId`, and may carry a `suggestedValue` that the user supplied: a scalar value, or a `series` with `points` keyed by `relativePeriodKey`. A suggestion must match the marked entry's value kind and periods.
+
 ## Adoption outcome
 
 Adoption of a delegated Submission is a second path to `confirmed`, alongside direct `strata_confirm_assumption_card`: each adoption records the new Assumption Revision it produced, and the card shows `confirmed` only when the current revision of every Assumption on it counts as confirmed. A later revision that supersedes an adopted one keeps the card from `confirmed`.
@@ -34,4 +40,4 @@ Use the product for evidence-aware business-case work (drafting, delegation conf
 
 ## Retry
 
-Use a fresh `idempotencyKey` for each write the user approves. Retry an ambiguous result only with the same key and unchanged input. On `STALE_STATE`, list the cards again, show the changed preview, wait for the user's approval, and use a new key: `stale-revisions` for a moved Assumption revision set, `stale-card-assignment` for a moved owner or approver. On `CARD_INPUT_REJECTED`, report the named field keys and reasons (`missing`, `open_delegation`, `unevidenced`) and make no further write until the inputs are fixed.
+Use a fresh `idempotencyKey` for each write the user approves. Retry an ambiguous result only with the same key and unchanged input. On `STALE_STATE`, list the cards again, show the changed preview, wait for the user's approval, and use a new key: `stale-revisions` for a moved Assumption revision set, `stale-card-assignment` for a moved owner or approver, and `stale-review` for a card with a newer review. On `CARD_INPUT_REJECTED`, report the named field keys and reasons (`missing`, `open_delegation`, `unevidenced`) and make no further write until the inputs are fixed.

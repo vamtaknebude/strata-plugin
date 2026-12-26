@@ -7,6 +7,7 @@ Use this reference for internal `strata_record_case_intake` and `strata_read_cas
 - [Brief and internal change reason](#brief-and-internal-change-reason)
 - [Weak-input diagnostics](#weak-input-diagnostics)
 - [Intake selection and lifecycle](#intake-selection-and-lifecycle)
+- [No-fit routing](#no-fit-routing)
 - [Plain-language preview](#plain-language-preview)
 - [MCP App panel preview and edits](#mcp-app-panel-preview-and-edits)
 - [Company-profile prefill](#company-profile-prefill)
@@ -43,12 +44,17 @@ Unless the member explicitly asks before creation which template options creatio
 
 When the member explicitly asks before creation which template options creation selects, or asks after creation why no saved alternatives appear yet, answer in ordinary plain business language using the published option names from `strata_read_case_intake`:
 
-- **Automatic option selection:** General investment (`Status quo`, `Invest`) and Multi-product (`Status quo`, `Forecast`) automatically select every published option; no repeated option selection is needed.
+- **Automatic option selection:** Multi-product (`Status quo`, `Forecast`) and the two-option templates automatically select every published option; no repeated option selection is needed. Multi-option investment toggles its user-named options explicitly.
 - **Support-AI (`Status quo`, `Buy`, `Build`):** creation from chat (`answers: {}`) leaves option selection unanswered until remaining intake questions are completed, whereas the MCP App creation panel pre-selects `Status quo` and `Buy` unless changed in the panel.
 - **Draft-acceptance lifecycle:** initial intake selections become saved case alternatives—and the template's assumptions and calculation model are adopted, enabling calculation—only once a draft is reviewed and explicitly accepted. Zero saved alternatives before draft acceptance is expected and does not indicate lost options or a broken case; do not invent repair steps or ask again for an already satisfied selection.
 - When answering an on-demand question while an MCP App creation panel is visible, answer in ordinary chat text (never a code block), expose no internal persistence steps, and do not disable or replace the active creation panel.
 
 Offer supported next steps (completing remaining questions or requesting and reviewing a draft) only after creation, without starting that next task in the same turn.
+
+## No-fit routing
+
+- `kind: "no-fit"` with a non-null `judgmentId`: the member picks a published template from `strata_list_case_templates`; then call `strata_read_case_intake` with that `templateKey`, the `brief`, and the complete `routingResult`.
+- `kind: "no-fit"` with a null `judgmentId`: stop; tell the member in plain business language that no Uprali case type fits; omit technical routing details.
 
 ## Plain-language preview
 
@@ -70,7 +76,7 @@ Do not include owner/author, change reason, brief schema labels, objective-mappi
 - If the member gives a different value for a prefilled figure, or confirms a withheld figure, re-render the preview with that value; do not re-run routing.
 - Create only after explicit confirmation of the latest preview.
 
-**Decision edits after rerouting:** Re-run routing with the updated brief and stop in plain language on `kind: "no-fit"`. A known pending review or review-call replay takes precedence; resume its original arguments before a new-proposal read or surface choice. A routing replay alone is a new advisory. With no pending review, call `strata_read_case_intake` with the selected `templateKey`, updated `brief`, and complete `routingResult`; use the panel when visible, otherwise follow its new `chatNext`. For `mrtr`, review before any chat confirmation; show the complete preview only on `current_chat` or after `use_current_chat` when no panel is visible.
+**Decision edits after rerouting:** Re-run routing with the updated brief. On `kind: "no-fit"` with a non-null `judgmentId`, the member picks a published template from `strata_list_case_templates`; on `kind: "no-fit"` with a null `judgmentId`, stop in plain language. A known pending review or review-call replay takes precedence; resume its original arguments before a new-proposal read or surface choice. A routing replay alone is a new advisory. With no pending review, call `strata_read_case_intake` with the selected `templateKey`, updated `brief`, and complete `routingResult`; use the panel when visible, otherwise follow its new `chatNext`. For `mrtr`, review before any chat confirmation; show the complete preview only on `current_chat` or after `use_current_chat` when no panel is visible.
 
 ## MCP App panel preview and edits
 
@@ -84,14 +90,14 @@ When the host renders the creation panel:
 - Emit no duplicate chat preview and no code block, and ask for no typed chat confirmation.
 - Edits to the case name made directly in the panel require no routing re-check.
 - If the member asks in chat to switch to another template offered in `routingResult.templates`, refresh the panel by calling `strata_read_case_intake` with that `templateKey`, the `brief` unchanged, and the complete `routingResult`.
-- If the member asks in chat to change the decision text before creating, first resume any known pending review or review-call replay with its original arguments; a routing replay alone is new. With no pending review, re-evaluate template routing with `strata_record_case_intake`, then refresh the panel via `strata_read_case_intake` on `kind: "proposal"` (stop in plain language on `kind: "no-fit").
+- If the member asks in chat to change the decision text before creating, first resume any known pending review or review-call replay with its original arguments; a routing replay alone is new. With no pending review, re-evaluate template routing with `strata_record_case_intake`, then refresh the panel via `strata_read_case_intake` on `kind: "proposal"`. On `kind: "no-fit"` with a non-null `judgmentId`, the member picks a published template from `strata_list_case_templates` and the panel is refreshed by calling `strata_read_case_intake` with that `templateKey`, the `brief` unchanged, and the complete `routingResult`. On `kind: "no-fit"` with a null `judgmentId`, stop in plain language.
 - When the panel reports completion, acknowledge the saved case name and case identity in plain business language without asking for another confirmation or calling `strata_record_case_intake` again.
 
 ## Company-profile prefill
 
 `strata_read_case_intake` (preview) and `strata_record_case_intake` (creation) return `prefilled`, `prefillCandidates`, and `prefillStatus`. Never show these field names, `fieldKey`, `reason` codes, or `prefillJudgmentId` to the member.
 
-- **Current-chat creation only:** show each `prefilled` entry by `label` and `value` for confirmation or override; do not ask the member to type a shown figure again. A confirmed figure stays out of `answers`; the server fills omitted keys. Put each member override in `answers.keyInputs` as `{ "key": "<prefilled key>", "value": <member value> }`.
+- **Current-chat creation only:** show each `prefilled` entry by `label` and `value` for confirmation or override; do not ask the member to type a shown figure again. A confirmed figure stays out of `answers`; the server fills omitted keys. Put each member override in `answers.keyInputs` as `{ "key": "<prefilled key>", "value": <member value> }`. Send `answers.offeredPrefillKeys` = keys of every shown `prefilled` figure. Send `answers.clearedPrefillKeys` = keys of shown figures left out (neither confirmed nor overridden), so the server leaves them unfilled.
 - For current-chat creation, explain `prefillCandidates` with `status` `uncertain` in plain language: the profile holds `<fact.label>: <fact.value>` but may not apply to this decision (reason `missing_establishing_context`, `ambiguous_applicability`, `conflicting_candidates`, or `applicability_check_unavailable`); ask whether to use it or supply another value. With `status` `incompatible`, say the figure does not fit the field (`incompatible_value_kind`, `incompatible_unit`, `incompatible_currency`, or `incompatible_period`) and ask for a value in the field's terms. Put a confirmed or supplied value in `answers.keyInputs` with `fieldKey` as `key`. Never enter a candidate without confirmation.
 - On an eligible no-panel MRTR path, open the review form before any chat confirmation. The review request has no `answers` field, so do not solicit profile-figure confirmation or overrides in chat before opening it. Follow the returned state. If an edit produces another `input_required`, continue the same review so the member can approve the revised proposal. Report creation when the review returns its creation receipt. Ask for chat confirmation only on `use_current_chat`.
 - `prefillStatus` `unavailable` in a current-chat preview: call `strata_read_company_profile`, tell the member automatic matching was unavailable, and offer exact-label `uncertain` facts for explicit confirmation; handle `incompatible` candidates as above. Adopt nothing silently or invent a default. In a creation result, report the receipt, say automatic matching was unavailable, and make no further tool call.
@@ -104,7 +110,7 @@ When the host renders the creation panel:
 Keep these server mechanics internal; never show a persistence list or database object breakdown to the member:
 
 - Routing records one template routing judgment and creates no case.
-- Creation atomically writes the case identity, initial revision (`brief.title` and `brief.description`, with decision question, materiality statement, counterfactual left `null`, and empty constraints until later edits), pinned template configuration, initial intake answers (auto-selecting published options for General investment and Multi-product, and filling omitted key inputs only from company-profile facts the server judges applicable, reported in `prefilled`, while withheld facts return in `prefillCandidates`), and the `case.intake.recorded` receipt with remaining `needs`.
+- Creation atomically writes the case identity, initial revision (`brief.title` and `brief.description`, with decision question, materiality statement, counterfactual left `null`, and empty constraints until later edits), pinned template configuration, initial intake answers (auto-selecting published options for Multi-product and the two-option templates, and filling omitted key inputs only from company-profile facts the server judges applicable, reported in `prefilled`, while withheld facts return in `prefillCandidates`), and the `case.intake.recorded` receipt with remaining `needs`.
 
 ## Exact tool input
 
@@ -123,7 +129,7 @@ Routing call:
 }
 ```
 
-Use this direct-create payload only when no panel is visible, the member has explicitly confirmed the latest chat preview, and the path is either `current_chat` or `use_current_chat` returned by review. For eligible no-panel `mrtr`, call `strata_review_case_creation` before any chat confirmation. Continue any pending form round with the original review arguments. Use this direct-create payload only if review returns `use_current_chat` (`answers` is `{}` only when the member gave no override and confirmed no withheld figure; otherwise it carries the `answers.keyInputs` entries described in [Company-profile prefill](#company-profile-prefill)):
+Use this direct-create payload only when no panel is visible, the member has explicitly confirmed the latest chat preview, and the path is either `current_chat` or `use_current_chat` returned by review. For eligible no-panel `mrtr`, call `strata_review_case_creation` before any chat confirmation. Continue any pending form round with the original review arguments. Use this direct-create payload only if review returns `use_current_chat` (`answers` per [Company-profile prefill](#company-profile-prefill); `{}` only if no `prefilled` figure shown and no override given; an unconfirmed withheld candidate stays out of `answers` entirely — no `keyInputs` entry and no `clearedPrefillKeys` entry, per the candidates bullet above):
 
 ```json
 {
@@ -133,7 +139,10 @@ Use this direct-create payload only when no panel is visible, the member has exp
     "title": "<confirmed short case name>",
     "description": "<confirmed decision brief>"
   },
-  "answers": {},
+  "answers": {
+    "offeredPrefillKeys": ["<shown prefilled key>"],
+    "clearedPrefillKeys": ["<left-out shown key, if any>"]
+  },
   "routing": {
     "templateKey": "<templateKey from the routing result>",
     "templateRoutingJudgmentId": "<judgmentId from the routing result>"
@@ -141,14 +150,14 @@ Use this direct-create payload only when no panel is visible, the member has exp
 }
 ```
 
-The routing call omits `answers` and `routing`. The creation call requires `answers` (`{}` when the member gave no override and confirmed no withheld figure, otherwise the `answers.keyInputs` entries from Company-profile prefill) and `routing`. Neither call accepts a case identifier, an identity field, or `null` for any property. Send the brief confirmed in the latest preview.
+The routing call omits `answers` and `routing`. The creation call requires `answers` (per Company-profile prefill; `{}` only if no `prefilled` figure shown and no override given; an unconfirmed withheld candidate stays out of `answers` entirely — no `keyInputs` entry and no `clearedPrefillKeys` entry) and `routing`. Neither call accepts a case identifier, an identity field, or `null` for any property. Send the brief confirmed in the latest preview.
 
 ## Retry identity
 
 Keep retry identity strictly behind the scenes:
 
 - An unchanged retry after timeout or a lost response uses the same UUID, fields, array order, array items, and omitted properties.
-- A correction to the decision text changes intent. First resume any known pending review or review-call replay with its original arguments; a routing replay alone is a new advisory. With no pending review, rerun routing and stop in plain language on `no-fit`, then read the full proposal. Use its visible panel when present; only with no panel follow its new `chatNext`. For `mrtr`, review the original brief and change reason with that proposal’s `idempotencyKey` and `routingJudgmentId` before any chat confirmation; do not substitute a UUID. For `current_chat` or `use_current_chat`, show and reconfirm the complete preview. A template switch also requires a fresh intake read and the actual confirmation surface. Use a new UUID only for a genuinely new routing attempt or a confirmed direct-create path.
+- A correction to the decision text changes intent. First resume any known pending review or review-call replay with its original arguments; a routing replay alone is a new advisory. With no pending review, rerun routing; on `no-fit` with a non-null `judgmentId`, the member picks a published template from `strata_list_case_templates`, and on `no-fit` with a null `judgmentId`, stop in plain language; then read the full proposal. Use its visible panel when present; only with no panel follow its new `chatNext`. For `mrtr`, review the original brief and change reason with that proposal’s `idempotencyKey` and `routingJudgmentId` before any chat confirmation; do not substitute a UUID. For `current_chat` or `use_current_chat`, show and reconfirm the complete preview. A template switch also requires a fresh intake read and the actual confirmation surface. Use a new UUID only for a genuinely new routing attempt or a confirmed direct-create path.
 - `replayed: true` on creation means the original transaction already succeeded; report its safe receipt identifiers and stop retrying. A replayed routing result is only an advisory: read the complete proposal and continue on its actual confirmation surface; it is not a creation receipt.
 - `COMMAND_REUSED` means the same UUID reached the server with different input; do not guess which version won.
 
@@ -161,7 +170,7 @@ When `strata_review_case_creation` returns `kind: "created"`, the member reviewe
 After current-chat creation or MRTR creation succeeds, stop tool use and give a plain-language report that:
 
 - states only the safe saved case identity (`caseKey` and `caseRevisionNumber` from `structured_content.data.receipt` for current-chat creation, or `structured_content.data.intake.receipt` for MRTR; never `authorUserId`, `changeReason`, `idempotencyKey`, or `replayed`);
-- names any selected options using published option names from `strata_read_case_intake`, stating when options were selected automatically (General investment and Multi-product) or noting when option selection remains unanswered (Support-AI created from chat);
+- names any selected options using published option names from `strata_read_case_intake`, stating when options were selected automatically (Multi-product and the two-option templates) or noting when option selection remains unanswered (Support-AI created from chat);
 - explains that initial intake selections become saved alternatives—and template assumptions and the calculation model are adopted, enabling calculation—only once a draft is reviewed and explicitly accepted;
 - reports applied figures, withheld candidates, and remaining needs from `structured_content.data` for current-chat creation and `structured_content.data.intake` for MRTR; and
 - offers supported next steps (completing remaining questions or requesting and reviewing a draft) without starting that next task in this turn.

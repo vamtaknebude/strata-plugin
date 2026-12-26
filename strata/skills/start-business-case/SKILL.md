@@ -40,7 +40,7 @@ When clear, route once via `strata_record_case_intake` with `brief`, internal no
 
 Check `structured_content.data.routing`:
 
-- `kind: "no-fit"`: stop; tell the member in plain business language that no Uprali case type fits; omit technical routing details.
+- No fit: follow [no-fit routing](references/coherent-initial-case.md#no-fit-routing).
 - `kind: "proposal"`: confirm every proposal regardless of confidence. Keep numeric confidence, raw `templateKey`, and `judgmentId` out of user text; retain `judgmentId` and `templates` internally. With no known pending review or review-call replay, immediately call `strata_read_case_intake` with `templateKey`, `brief`, and complete `routingResult` (`structured_content.data.routing`). Use the surface the member actually sees; do not infer panel visibility from host name or Apps advertisement.
 
 ## Preview and confirm
@@ -53,7 +53,7 @@ Check `structured_content.data.routing`:
 
 **Current chat:** Use [format](references/coherent-initial-case.md#plain-language-preview): lead, `Name:`, `Decision:`, `Type of case:` (copy selected `strata_read_case_intake.template.name` verbatim), edit note, and `Shall I create it?`. Omit schemas, keys, confidence, internals, and retry rules; list options/needs only if asked. Name edits rerender; template edits reread; decisions reroute. Create only after confirmation.
 
-**Profile prefill (current chat only):** Follow [profile prefill](references/coherent-initial-case.md#company-profile-prefill): confirm `prefilled` figures without re-entry, explain withheld `prefillCandidates`, and report unavailable matching. Never adopt an unconfirmed figure.
+**Profile prefill (current chat only):** Follow [prefill](references/coherent-initial-case.md#company-profile-prefill); never adopt an unconfirmed figure.
 
 **Safe stops and on-demand questions:** Cancellation or hesitation creates no case; reply in plain business language. Answer explicit pre- or post-creation questions about template options or absent alternatives in plain language using published option names per [option lifecycle](references/coherent-initial-case.md#intake-selection-and-lifecycle), without code blocks, persistence internals, or disabling an active panel.
 
@@ -62,7 +62,7 @@ Check `structured_content.data.routing`:
 After confirming the latest current-chat preview, selected initially or reached through `use_current_chat`:
 
 1. Construct a UUID `idempotencyKey` directly.
-2. Call `strata_record_case_intake` once with confirmed `brief`, internal nonblank `changeReason`, `answers` (`{}` plus member-given figures), `routing: { "templateKey": "<confirmed>", "templateRoutingJudgmentId": "<judgmentId>" }`, and `idempotencyKey`.
+2. Call `strata_record_case_intake` once with confirmed `brief`, internal nonblank `changeReason`, `answers` (see above: `offeredPrefillKeys`=shown `prefilled` keys, `clearedPrefillKeys`=left-out shown keys, plus given `keyInputs`; `{}` if none shown/given), `routing` with confirmed `templateKey`/`templateRoutingJudgmentId`, and `idempotencyKey`.
 3. Verify `structured_content.data.receipt.operation` is `case.intake.recorded` and `structured_content.data.templateKey` matches the confirmed key; otherwise do not report creation.
 4. Follow [receipt rules](references/coherent-initial-case.md#report-the-creation-receipt) and [option lifecycle](references/coherent-initial-case.md#intake-selection-and-lifecycle), then stop tool use.
 

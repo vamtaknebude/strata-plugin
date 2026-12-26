@@ -46,7 +46,7 @@
     "release-metadata.json"
   ],
   "mcpUrl": "https://strata-utrtwerwt.sprava.ai/api/mcp",
-  "packageDigest": "b93af2f6d904fb03cab3d221c430899b031b0f09850bd90bfd9a217ff0fc105c",
+  "packageDigest": "4488ace3f12e7d17d65c2bad27887fa6d34539df99c3f980fca4613cada34a05",
   "packages": [
     {
       "files": [
@@ -99,7 +99,7 @@
   ],
   "plugin": {
     "name": "strata",
-    "version": "0.5.0-staging.33"
+    "version": "0.5.0-staging.34"
   },
   "schemaVersion": 1,
   "skills": [
@@ -110,7 +110,7 @@
     "understand-business-case"
   ],
   "source": {
-    "commit": "4874aa89a8afa291086462d19b5e1cb214482b90",
+    "commit": "dffcb530274e1aa7956b794172ed71be20b35702",
     "repository": "vamtaknebude/strata"
   }
 }

@@ -85,7 +85,7 @@ One assumption preview must include:
 - workbook uploads, cells, formulas, and translated expressions are not Assumption values or Model definitions;
 - stable `assumptionKey`;
 - `scope` as shared or one exact visible alternative ID;
-- the authenticated Uprali user as the server-derived accountable owner; `ownerUserId` is not a public tool input;
+- the authenticated Uprali user as the server-derived accountable owner, except when a save changes only `isSensitivityDriver`: then the assumption keeps its owner, provenance and derivation; `ownerUserId` is not a public tool input;
 - one typed `value`;
 - `applicablePeriod` with exact forward-ordered dates when the value is period-specific;
 - `confidenceLevel` and concrete `confidenceRationale`;
@@ -145,7 +145,7 @@ Sensitivity driver: <true or false>
 Effect: creates one successor case revision containing the complete assumption.
 ```
 
-Render the owner as “authenticated Uprali user (assigned by the server).” Do not put `ownerUserId` in the executable preview JSON or tool call.
+Render the owner as “authenticated Uprali user (assigned by the server).” When a revision changes only `isSensitivityDriver`, render the owner as “current owner (kept by the server)” instead. Do not put `ownerUserId` in the executable preview JSON or tool call.
 
 A successful receipt supplies the stable assumption ID, exact assumption revision, and successor case head. Use those exact IDs in later reads and scenarios.
 
@@ -211,7 +211,7 @@ Entry 2 of <n>: <the same block>
 Effect: creates one successor case revision or none.
 ```
 
-Render every entry block completely: the preview names every entry the call will save. Render each block's owner exactly as the single-save preview renders it.
+Render every entry block completely: the preview names every entry the call will save. Render each block's owner by the single-save owner rule, applied to that entry alone.
 
 When every entry cites already-registered evidence, the whole batch is one write: preview every entry together and confirm once. For example, 11 assumptions citing one registered Finance estimate take one preview of all 11 and one confirmation. When entries cite unregistered evidence, register each new evidence item first with its own preview and confirmation, then preview the batch and confirm it once: one confirmation per new evidence item plus one for the assumption batch. For example, one new evidence item takes two confirmations in total. The batch call commits all accepted entries together and creates exactly one successor case revision. Give an exact confirmation count only once the reads show which cited items are already registered. If the product gains a combined register-and-save, rewrite this two-confirmation example to match it.
 
